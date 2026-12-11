@@ -18,6 +18,6 @@ class AppEnv {
 
   static const String mockApiBaseUrl = String.fromEnvironment(
     'MOCKAPI_URL',
-    defaultValue: 'https://REPLACE_WITH_YOUR_ID.mockapi.io/api/v1',
+    defaultValue: 'https://сюдаМокАПИНАДОБРАТ.mockapi.io/api/v1',
   );
 }
