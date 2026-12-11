@@ -7,10 +7,7 @@ import 'package:path_provider/path_provider.dart';
 typedef JsonMap = Map<String, dynamic>;
 
 class CachedPayload {
-  const CachedPayload({
-    required this.items,
-    required this.cachedAt,
-  });
+  const CachedPayload({required this.items, required this.cachedAt});
 
   final List<JsonMap> items;
   final DateTime cachedAt;
@@ -21,7 +18,7 @@ class FileCache {
     this.fileName = 'games_cache.json',
     Future<Directory> Function()? directoryProvider,
   }) : _directoryProvider =
-            directoryProvider ?? getApplicationDocumentsDirectory;
+           directoryProvider ?? getApplicationDocumentsDirectory;
 
   final String fileName;
   final Future<Directory> Function() _directoryProvider;
