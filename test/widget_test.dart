@@ -1,30 +1,31 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
-import 'package:flutter/material.dart';
+import 'package:campus_game_club/core/storage/file_cache.dart';
+import 'package:campus_game_club/features/games/data/fake_games_repository.dart';
+import 'package:campus_game_club/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:campus_game_club/main.dart';
+class _NoopFileCache extends FileCache {
+  @override
+  Future<void> saveGames(List<JsonMap> items) async {}
+
+  @override
+  Future<CachedPayload?> readGames() async => null;
+}
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('App navigates from onboarding to games catalog', (tester) async {
+    await tester.pumpWidget(
+      CampusGameClubApp(
+        repositoryOverride: FakeGamesRepository(delay: Duration.zero),
+        cacheOverride: _NoopFileCache(),
+      ),
+    );
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('Campus Game Club'), findsOneWidget);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    await tester.tap(find.text('Explore Games'));
+    await tester.pumpAndSettle();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.text('Games Catalog'), findsOneWidget);
+    expect(find.text('The Witcher 3: Wild Hunt'), findsOneWidget);
   });
 }
