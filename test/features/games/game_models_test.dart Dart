@@ -1,0 +1,89 @@
+import 'package:campus_game_club/core/network/api_exception.dart';
+import 'package:campus_game_club/features/games/models/game.dart';
+import 'package:campus_game_club/features/games/models/game_detail.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('Game.fromJson', () {
+    test('parses valid CheapShark deal payload and string score', () {
+      final game = Game.fromJson(<String, dynamic>{
+        'gameID': '612',
+        'title': 'The Witcher 3: Wild Hunt',
+        'salePrice': '7.99',
+        'normalPrice': '39.99',
+        'metacriticScore': '93',
+        'steamRatingText': 'Overwhelmingly Positive',
+        'thumb': 'https://example.com/witcher.jpg',
+      });
+
+      expect(game.gameId, '612');
+      expect(game.title, 'The Witcher 3: Wild Hunt');
+      expect(game.salePrice, '7.99');
+      expect(game.normalPrice, '39.99');
+      expect(game.metacriticScore, 93);
+      expect(game.steamRatingText, 'Overwhelmingly Positive');
+
+      final roundTrip = Game.fromJson(game.toJson());
+      expect(roundTrip.gameId, game.gameId);
+      expect(roundTrip.metacriticScore, 93);
+    });
+
+    test('handles missing optional fields safely', () {
+      final game = Game.fromJson(<String, dynamic>{
+        'gameID': '146',
+        'title': 'Counter-Strike 2',
+      });
+
+      expect(game.salePrice, '0.00');
+      expect(game.normalPrice, '0.00');
+      expect(game.metacriticScore, 0);
+      expect(game.steamRatingText, isNull);
+      expect(game.thumb, '');
+    });
+
+    test('throws BadResponseException when gameID or title is missing', () {
+      expect(
+        () => Game.fromJson(<String, dynamic>{'title': 'No ID'}),
+        throwsA(isA<BadResponseException>()),
+      );
+      expect(
+        () => Game.fromJson(<String, dynamic>{'gameID': '10'}),
+        throwsA(isA<BadResponseException>()),
+      );
+    });
+  });
+
+  group('GameDetail.fromJson', () {
+    test('parses nested info, cheapest price, and deals count', () {
+      final detail = GameDetail.fromJson(
+        <String, dynamic>{
+          'info': <String, dynamic>{
+            'title': 'Elden Ring',
+            'thumb': 'https://example.com/elden.jpg',
+          },
+          'cheapestPriceEver': <String, dynamic>{
+            'price': '35.99',
+          },
+          'deals': <dynamic>[
+            <String, dynamic>{'storeID': '1'},
+            <String, dynamic>{'storeID': '7'},
+            <String, dynamic>{'storeID': '11'},
+          ],
+        },
+        gameId: '234561',
+      );
+
+      expect(detail.gameId, '234561');
+      expect(detail.title, 'Elden Ring');
+      expect(detail.cheapestPriceEver, '35.99');
+      expect(detail.dealsCount, 3);
+    });
+
+    test('throws BadResponseException when info title is missing', () {
+      expect(
+        () => GameDetail.fromJson(<String, dynamic>{}, gameId: '999'),
+        throwsA(isA<BadResponseException>()),
+      );
+    });
+  });
+}
