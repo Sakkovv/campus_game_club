@@ -5,6 +5,12 @@
 
 ## [Unreleased]
 
+### Changed
+- Слиты модули Участника А (каталог, онбординг, `ApiClient`) с лобби и профилем:
+  Onboarding → Login → нижняя навигация «Игры / Лобби / Профиль».
+- Лобби показывают название и обложку игры из каталога (`lookupGame`).
+- Флаг адреса MockAPI переименован в `MOCKAPI_URL`.
+
 ### Added
 - `FileCache` — локальный JSON-кэш каталога игр с меткой `cachedAt` (Участник А).
 - `SecureStorage` (токен `auth_token`) и `PrefsStorage` (`seen_onboarding`,

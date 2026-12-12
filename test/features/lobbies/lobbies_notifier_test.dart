@@ -101,6 +101,7 @@ void main() {
           salePrice: '1.99',
           normalPrice: '9.99',
           metacriticScore: 95,
+          steamRatingText: null,
           thumb: '',
         );
       },

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'core/storage/prefs_storage.dart';
 import 'core/theme/app_theme.dart';
+import 'features/games/state/games_notifier.dart';
+import 'features/games/ui/games_catalog_screen.dart';
+import 'features/games/ui/onboarding_screen.dart';
 import 'features/lobbies/state/lobbies_notifier.dart';
 import 'features/lobbies/state/lobbies_scope.dart';
 import 'features/lobbies/ui/lobbies_list_screen.dart';
@@ -19,20 +22,14 @@ class CampusGameClubApp extends StatelessWidget {
     required this.auth,
     required this.settings,
     required this.lobbies,
-    this.gamesTab,
-    this.onboardingBuilder,
+    required this.games,
   });
 
   final PrefsStorage prefs;
   final AuthNotifier auth;
   final SettingsNotifier settings;
   final LobbiesNotifier lobbies;
-
-  /// Вкладка 0 (GamesCatalogScreen Участника А).
-  final Widget? gamesTab;
-
-  /// OnboardingScreen Участника А; показывается, пока seen_onboarding=false.
-  final WidgetBuilder? onboardingBuilder;
+  final GamesNotifier games;
 
   @override
   Widget build(BuildContext context) {
@@ -50,11 +47,7 @@ class CampusGameClubApp extends StatelessWidget {
               theme: AppTheme.light,
               darkTheme: AppTheme.dark,
               themeMode: settings.themeMode,
-              home: AuthGate(
-                prefs: prefs,
-                gamesTab: gamesTab,
-                onboardingBuilder: onboardingBuilder,
-              ),
+              home: AuthGate(prefs: prefs, games: games),
             ),
           ),
         ),
@@ -65,16 +58,10 @@ class CampusGameClubApp extends StatelessWidget {
 
 /// Переключает Onboarding / LoginScreen / HomeShell по статусу авторизации.
 class AuthGate extends StatefulWidget {
-  const AuthGate({
-    super.key,
-    required this.prefs,
-    this.gamesTab,
-    this.onboardingBuilder,
-  });
+  const AuthGate({super.key, required this.prefs, required this.games});
 
   final PrefsStorage prefs;
-  final Widget? gamesTab;
-  final WidgetBuilder? onboardingBuilder;
+  final GamesNotifier games;
 
   @override
   State<AuthGate> createState() => _AuthGateState();
@@ -87,18 +74,23 @@ class _AuthGateState extends State<AuthGate> {
   Widget build(BuildContext context) {
     final auth = AuthScope.of(context);
     _handleAuthChange(auth);
-    final onboarding = widget.onboardingBuilder;
     final Widget child;
     if (!auth.isRestored) {
       child = const Scaffold(body: Center(child: CircularProgressIndicator()));
-    } else if (onboarding != null && !widget.prefs.seenOnboarding) {
-      child = onboarding(context);
+    } else if (!widget.prefs.seenOnboarding) {
+      child = OnboardingScreen(onGetStarted: _completeOnboarding);
     } else if (!auth.isAuthenticated) {
       child = const LoginScreen();
     } else {
-      child = HomeShell(gamesTab: widget.gamesTab);
+      child = HomeShell(games: widget.games);
     }
     return AuthGateMarker(child: child);
+  }
+
+  /// Точка стыковки 1: Onboarding -> Login.
+  Future<void> _completeOnboarding() async {
+    await widget.prefs.setBool(PrefsStorage.seenOnboardingKey, true);
+    if (mounted) setState(() {});
   }
 
   /// После выхода/401 закрываем открытые поверх маршруты и
@@ -120,16 +112,16 @@ class _AuthGateState extends State<AuthGate> {
 
 /// Нижняя навигация по трём корневым разделам.
 class HomeShell extends StatefulWidget {
-  const HomeShell({super.key, this.gamesTab});
+  const HomeShell({super.key, required this.games});
 
-  final Widget? gamesTab;
+  final GamesNotifier games;
 
   @override
   State<HomeShell> createState() => _HomeShellState();
 }
 
 class _HomeShellState extends State<HomeShell> {
-  int _index = 1;
+  int _index = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -137,7 +129,7 @@ class _HomeShellState extends State<HomeShell> {
       body: IndexedStack(
         index: _index,
         children: [
-          widget.gamesTab ?? const _GamesPlaceholder(),
+          GamesCatalogScreen(notifier: widget.games),
           const LobbiesListScreen(),
           const ProfileSettingsScreen(),
         ],
@@ -163,19 +155,6 @@ class _HomeShellState extends State<HomeShell> {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Временная заглушка, пока не подключён GamesCatalogScreen Участника А.
-class _GamesPlaceholder extends StatelessWidget {
-  const _GamesPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Игры')),
-      body: const Center(child: Text('Каталог игр подключается Участником А')),
     );
   }
 }

@@ -1,37 +1,40 @@
-// ВЛАДЕЛЕЦ: Участник А. Временная копия контракта из раздела 7.2 регламента,
-// чтобы ветка Участника Б собиралась. При слиянии оставить версию Участника А.
-
 sealed class ApiException implements Exception {
-  final String message;
   const ApiException(this.message);
 
+  final String message;
+
   @override
-  String toString() => '$runtimeType: $message';
+  String toString() => message;
 }
 
-class UnauthorizedException extends ApiException {
+final class UnauthorizedException extends ApiException {
   const UnauthorizedException([super.message = 'Сессия истекла']);
 }
 
-class NotFoundException extends ApiException {
+final class NotFoundException extends ApiException {
   const NotFoundException([super.message = 'Запрашиваемый ресурс не найден']);
 }
 
-class ServerException extends ApiException {
-  final int statusCode;
+final class ServerException extends ApiException {
   const ServerException(this.statusCode, [super.message = 'Ошибка сервера']);
+
+  final int statusCode;
+
+  @override
+  String toString() => '$message ($statusCode)';
 }
 
-class NoConnectionException extends ApiException {
+final class NoConnectionException extends ApiException {
   const NoConnectionException([
     super.message = 'Отсутствует интернет-соединение',
   ]);
 }
 
-class BadResponseException extends ApiException {
-  final String field;
+final class BadResponseException extends ApiException {
   const BadResponseException(
     this.field, [
     super.message = 'Некорректный формат ответа',
   ]);
+
+  final String field;
 }

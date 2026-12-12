@@ -1,7 +1,16 @@
-// ВЛАДЕЛЕЦ: Участник А. Временная копия контракта из раздела 5.2 регламента,
-// нужна для LobbyWithGame. При слиянии оставить версию Участника А.
+import '../../../core/network/api_exception.dart';
 
 class Game {
+  const Game({
+    required this.gameId,
+    required this.title,
+    required this.salePrice,
+    required this.normalPrice,
+    required this.metacriticScore,
+    required this.steamRatingText,
+    required this.thumb,
+  });
+
   final String gameId;
   final String title;
   final String salePrice;
@@ -10,36 +19,38 @@ class Game {
   final String? steamRatingText;
   final String thumb;
 
-  const Game({
-    required this.gameId,
-    required this.title,
-    required this.salePrice,
-    required this.normalPrice,
-    required this.metacriticScore,
-    this.steamRatingText,
-    required this.thumb,
-  });
-
   factory Game.fromJson(Map<String, dynamic> json) {
+    final gameId = json['gameID']?.toString().trim() ?? '';
+    final title = json['title']?.toString().trim() ?? '';
+
+    if (gameId.isEmpty) {
+      throw const BadResponseException('gameID', 'Отсутствует ID игры');
+    }
+    if (title.isEmpty) {
+      throw const BadResponseException('title', 'Отсутствует название игры');
+    }
+
     return Game(
-      gameId: json['gameID']?.toString() ?? '',
-      title: json['title'] as String? ?? 'Unknown Title',
-      salePrice: json['salePrice'] as String? ?? '0.00',
-      normalPrice: json['normalPrice'] as String? ?? '0.00',
+      gameId: gameId,
+      title: title,
+      salePrice: json['salePrice']?.toString() ?? '0.00',
+      normalPrice: json['normalPrice']?.toString() ?? '0.00',
       metacriticScore:
           int.tryParse(json['metacriticScore']?.toString() ?? '') ?? 0,
-      steamRatingText: json['steamRatingText'] as String?,
-      thumb: json['thumb'] as String? ?? '',
+      steamRatingText: json['steamRatingText']?.toString(),
+      thumb: json['thumb']?.toString() ?? '',
     );
   }
 
-  Map<String, dynamic> toJson() => {
-    'gameID': gameId,
-    'title': title,
-    'salePrice': salePrice,
-    'normalPrice': normalPrice,
-    'metacriticScore': metacriticScore.toString(),
-    'steamRatingText': steamRatingText,
-    'thumb': thumb,
-  };
+  Map<String, dynamic> toJson() {
+    return <String, dynamic>{
+      'gameID': gameId,
+      'title': title,
+      'salePrice': salePrice,
+      'normalPrice': normalPrice,
+      'metacriticScore': metacriticScore.toString(),
+      'steamRatingText': steamRatingText,
+      'thumb': thumb,
+    };
+  }
 }

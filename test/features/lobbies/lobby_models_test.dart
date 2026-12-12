@@ -68,6 +68,7 @@ void main() {
         salePrice: '1.99',
         normalPrice: '9.99',
         metacriticScore: 95,
+        steamRatingText: null,
         thumb: 'https://img/portal.jpg',
       );
       final item = LobbyWithGame(lobby: lobby, game: game);

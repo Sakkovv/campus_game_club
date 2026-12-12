@@ -1,5 +1,7 @@
 import 'package:campus_game_club/app.dart';
 import 'package:campus_game_club/core/storage/prefs_storage.dart';
+import 'package:campus_game_club/features/games/data/fake_games_repository.dart';
+import 'package:campus_game_club/features/games/state/games_notifier.dart';
 import 'package:campus_game_club/features/lobbies/data/lobbies_repository.dart';
 import 'package:campus_game_club/features/lobbies/state/lobbies_notifier.dart';
 import 'package:campus_game_club/features/profile/data/auth_repository.dart';
@@ -25,7 +27,7 @@ class _TestApp {
   final AuthNotifier auth;
 
   static Future<_TestApp> create({String? token}) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'seen_onboarding': true});
     final prefs = await PrefsStorage.create();
     final app = _TestApp(MemorySecureStorage(token), prefs);
     await app.auth.restore();
@@ -37,6 +39,7 @@ class _TestApp {
     auth: auth,
     settings: SettingsNotifier(prefs: prefs),
     lobbies: LobbiesNotifier(repository: FakeLobbiesRepository(seed: [])),
+    games: GamesNotifier(repository: FakeGamesRepository(delay: Duration.zero)),
   );
 }
 

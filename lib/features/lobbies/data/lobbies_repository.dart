@@ -39,7 +39,7 @@ class FakeLobbiesRepository implements LobbiesRepository {
       ),
       Lobby(
         id: '2',
-        gameId: '167613',
+        gameId: '146',
         hostNickname: 'timur',
         format: 'Ranked',
         startTime: now.add(const Duration(days: 1)),
@@ -48,7 +48,7 @@ class FakeLobbiesRepository implements LobbiesRepository {
       ),
       Lobby(
         id: '3',
-        gameId: '219',
+        gameId: '218',
         hostNickname: 'dana',
         format: 'Tournament',
         startTime: now.add(const Duration(days: 3)),
