@@ -1,78 +1,81 @@
 import 'package:flutter/material.dart';
 
+import 'app.dart';
 import 'core/config/app_env.dart';
 import 'core/network/api_client.dart';
 import 'core/storage/file_cache.dart';
+import 'core/storage/prefs_storage.dart';
+import 'core/storage/secure_storage.dart';
 import 'features/games/data/fake_games_repository.dart';
 import 'features/games/data/games_repository.dart';
 import 'features/games/data/http_games_repository.dart';
+import 'features/games/models/game.dart';
 import 'features/games/state/games_notifier.dart';
-import 'features/games/ui/games_catalog_screen.dart';
-import 'features/games/ui/onboarding_screen.dart';
+import 'features/lobbies/data/lobbies_repository.dart';
+import 'features/lobbies/state/lobbies_notifier.dart';
+import 'features/profile/data/auth_repository.dart';
+import 'features/profile/data/avatar_service.dart';
+import 'features/profile/state/auth_notifier.dart';
+import 'features/profile/state/settings_notifier.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const CampusGameClubApp());
+
+  final prefs = await PrefsStorage.create();
+  final secureStorage = SecureStorage();
+
+  const fakeLatency = Duration(milliseconds: 400);
+  final GamesRepository gamesRepository = AppEnv.useFakes
+      ? FakeGamesRepository()
+      : HttpGamesRepository(apiClient: ApiClient());
+  final LobbiesRepository lobbiesRepository = AppEnv.useFakes
+      ? FakeLobbiesRepository(latency: fakeLatency)
+      : HttpLobbiesRepository(baseUrl: AppEnv.mockApiBaseUrl);
+  final AuthRepository authRepository = AppEnv.useFakes
+      ? FakeAuthRepository(latency: fakeLatency)
+      : HttpAuthRepository(baseUrl: AppEnv.mockApiBaseUrl);
+
+  final auth = AuthNotifier(
+    repository: authRepository,
+    secureStorage: secureStorage,
+    prefs: prefs,
+  );
+  await auth.restore();
+
+  final settings = SettingsNotifier(
+    prefs: prefs,
+    avatarPicker: AvatarService().pickAndStore,
+  );
+
+  final games = GamesNotifier(repository: gamesRepository, cache: FileCache());
+
+  final lobbies = LobbiesNotifier(
+    repository: lobbiesRepository,
+    gameLookup: (gameId) => lookupGame(gamesRepository, gameId),
+    onUnauthorized: auth.handleUnauthorized,
+  );
+
+  runApp(
+    CampusGameClubApp(
+      prefs: prefs,
+      auth: auth,
+      settings: settings,
+      lobbies: lobbies,
+      games: games,
+    ),
+  );
 }
 
-class CampusGameClubApp extends StatefulWidget {
-  const CampusGameClubApp({
-    this.repositoryOverride,
-    this.cacheOverride,
-    super.key,
-  });
-
-  final GamesRepository? repositoryOverride;
-  final FileCache? cacheOverride;
-
-  @override
-  State<CampusGameClubApp> createState() => _CampusGameClubAppState();
-}
-
-class _CampusGameClubAppState extends State<CampusGameClubApp> {
-  late final GamesNotifier _gamesNotifier;
-  bool _showOnboarding = true;
-
-  @override
-  void initState() {
-    super.initState();
-    final repository =
-        widget.repositoryOverride ??
-        (AppEnv.useFakes
-            ? FakeGamesRepository()
-            : HttpGamesRepository(apiClient: ApiClient()));
-    final cache = widget.cacheOverride ?? FileCache();
-
-    _gamesNotifier = GamesNotifier(repository: repository, cache: cache);
-  }
-
-  @override
-  void dispose() {
-    _gamesNotifier.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Campus Game Club',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.deepPurple,
-          brightness: Brightness.dark,
-        ),
-        useMaterial3: true,
-      ),
-      home: _showOnboarding
-          ? OnboardingScreen(
-              onGetStarted: () {
-                setState(() {
-                  _showOnboarding = false;
-                });
-              },
-            )
-          : GamesCatalogScreen(notifier: _gamesNotifier),
-    );
-  }
+/// Связывание лобби с каталогом: название и обложка игры по её ID.
+Future<Game?> lookupGame(GamesRepository repository, String gameId) async {
+  final detail = await repository.fetchGameDetail(gameId);
+  return Game(
+    gameId: detail.gameId,
+    title: detail.title,
+    salePrice: detail.cheapestPriceEver,
+    normalPrice: detail.cheapestPriceEver,
+    metacriticScore: 0,
+    steamRatingText: null,
+    thumb: detail.thumb,
+  );
 }

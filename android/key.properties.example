@@ -1,0 +1,5 @@
+# Скопируйте в android/key.properties и заполните. Файл key.properties не коммитится.
+storePassword=<пароль хранилища>
+keyPassword=<пароль ключа>
+keyAlias=upload
+storeFile=/абсолютный/путь/к/upload-keystore.jks
